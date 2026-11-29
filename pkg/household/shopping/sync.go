@@ -64,6 +64,7 @@ type ShoppingItemFields struct { //nolint:revive // stutters, but the type name 
 	Done       *bool    `json:"done,omitempty"`
 	Position   *float64 `json:"position,omitempty"`
 	ShopID     *int64   `json:"shop_id,omitempty" doc:"The only shop to buy it at; 0 for any shop. A shop that isn't on the item's list becomes 0."`
+	Recipes    []string `json:"recipes,omitempty" doc:"Titles of the recipes the item is for (all of them, replacing the old ones); up to 20, each 1–250 characters. An empty list can't be sent: leave it out."`
 }
 
 // ShoppingSyncOp is one change made on a phone.
@@ -183,6 +184,16 @@ func (f *ShoppingItemFields) validate() error {
 	if f.Note != nil && utf8.RuneCountInString(*f.Note) > 2000 {
 		return errRejected{"note must be at most 2000 characters"}
 	}
+	if len(f.Recipes) > 20 {
+		return errRejected{"at most 20 recipes"}
+	}
+	for i, title := range f.Recipes {
+		// One line each: recipeNames joins them with newlines.
+		f.Recipes[i] = strings.Join(strings.Fields(title), " ")
+		if n := utf8.RuneCountInString(f.Recipes[i]); n < 1 || n > 250 {
+			return errRejected{"recipe titles must be 1–250 characters"}
+		}
+	}
 	return nil
 }
 
@@ -212,6 +223,9 @@ func (f *ShoppingItemFields) values() map[string]any {
 	}
 	if f.ShopID != nil {
 		v[fieldShop] = *f.ShopID
+	}
+	if f.Recipes != nil {
+		v[fieldRecipes] = toRecipeNames(f.Recipes)
 	}
 	return v
 }
@@ -283,7 +297,10 @@ func syncCreate(s *xorm.Session, u *user.User, op *ShoppingSyncOp, at time.Time)
 		return err
 	}
 	if duplicate != nil {
-		return mergeInto(s, op.ItemUID, duplicate)
+		if err := mergeInto(s, op.ItemUID, duplicate); err != nil {
+			return err
+		}
+		return addRecipes(s, u, duplicate, item.Recipes, at)
 	}
 	return item.insert(s, u, at)
 }
@@ -325,8 +342,9 @@ func syncUpdate(s *xorm.Session, u *user.User, op *ShoppingSyncOp, at time.Time)
 		if value == current {
 			continue
 		}
-		// Position only orders the list; crossing reorders aren't worth a log entry.
-		logged := field != fieldPosition
+		// Position only orders the list, and recipes are only a label:
+		// neither is worth a log entry.
+		logged := field != fieldPosition && field != fieldRecipes
 
 		if mine.At < theirs.At {
 			// Someone changed this field after the phone did: theirs stays.

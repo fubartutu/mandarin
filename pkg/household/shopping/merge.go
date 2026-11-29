@@ -20,6 +20,8 @@ import (
 	"strings"
 	"time"
 
+	"code.vikunja.io/api/pkg/user"
+
 	"xorm.io/xorm"
 )
 
@@ -84,4 +86,26 @@ func findDuplicate(s *xorm.Session, item *ShoppingItem) (*ShoppingItem, error) {
 func mergeInto(s *xorm.Session, uid string, existing *ShoppingItem) error {
 	_, err := s.Insert(&ShoppingItemAlias{UID: uid, ItemUID: existing.UID})
 	return err
+}
+
+// addRecipes adds recipe titles a merged add was for to the item it was
+// merged into, so its "for Lasagne" label isn't lost. Writes nothing when
+// they're all there already.
+func addRecipes(s *xorm.Session, u *user.User, item *ShoppingItem, titles []string, at time.Time) error {
+	recipes := append([]string{}, item.Recipes...)
+	for _, title := range titles {
+		known := false
+		for _, r := range recipes {
+			known = known || strings.EqualFold(r, title)
+		}
+		if !known {
+			recipes = append(recipes, title)
+		}
+	}
+	if len(recipes) == len(item.Recipes) || len(recipes) > 20 {
+		return nil
+	}
+	item.Recipes = recipes
+	item.FieldTimes = item.FieldTimes.with([]string{fieldRecipes}, at, u.ID)
+	return item.save(s)
 }

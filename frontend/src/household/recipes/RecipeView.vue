@@ -148,6 +148,7 @@
 					class="ingredients-column"
 					:lines="data.ingredients"
 					:factor="factor"
+					:recipe="data.title"
 				/>
 
 				<section class="method">

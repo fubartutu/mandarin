@@ -454,3 +454,46 @@ func TestSyncShop(t *testing.T) {
 		assert.Zero(t, itemByUID(t, s, uid).ShopID)
 	})
 }
+
+func TestSyncRecipes(t *testing.T) {
+	t.Run("a create keeps its recipes, and an update replaces them without a conflict", func(t *testing.T) {
+		s := setup(t)
+		uid := uuid.NewString()
+		op := createOp(groceries(t, s).ID, uid, "Chickpeas", 0)
+		op.Set.Recipes = []string{"Hummus"}
+		apply(t, s, op)
+		assert.Equal(t, []string{"Hummus"}, itemByUID(t, s, uid).Recipes)
+
+		apply(t, s, ShoppingSyncOp{ID: "u", Type: OpItemUpdate, At: ms(5), ItemUID: uid,
+			Set: &ShoppingItemFields{Recipes: []string{"Hummus", "Chana  masala"}}, Before: &ShoppingItemFields{Recipes: []string{"Other"}}})
+		assert.Equal(t, []string{"Hummus", "Chana masala"}, itemByUID(t, s, uid).Recipes)
+		assert.Empty(t, conflicts(t, s), "only a label: not logged")
+	})
+	t.Run("an edit without recipes leaves them alone", func(t *testing.T) {
+		s := setup(t)
+		uid := uuid.NewString()
+		op := createOp(groceries(t, s).ID, uid, "Chickpeas", 0)
+		op.Set.Recipes = []string{"Hummus"}
+		apply(t, s, op, tickOp(uid, true, 5))
+		assert.Equal(t, []string{"Hummus"}, itemByUID(t, s, uid).Recipes)
+	})
+	t.Run("a merged add brings its recipe along", func(t *testing.T) {
+		s := setup(t)
+		list := groceries(t, s)
+		first, second := uuid.NewString(), uuid.NewString()
+		a := createOp(list.ID, first, "Chickpeas", 0)
+		a.Set.Recipes = []string{"Hummus"}
+		b := createOp(list.ID, second, "chickpeas", 1)
+		b.Set.Recipes = []string{"hummus", "Falafel"}
+		apply(t, s, a, b, b)
+		assert.Equal(t, []string{"Hummus", "Falafel"}, itemByUID(t, s, first).Recipes)
+	})
+	t.Run("too many or blank titles are rejected", func(t *testing.T) {
+		s := setup(t)
+		op := createOp(groceries(t, s).ID, uuid.NewString(), "Chickpeas", 0)
+		op.Set.Recipes = []string{" "}
+		rejected, err := ApplySyncOps(s, user1, []ShoppingSyncOp{op})
+		require.NoError(t, err)
+		assert.Len(t, rejected, 1)
+	})
+}

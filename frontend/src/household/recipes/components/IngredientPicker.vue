@@ -85,6 +85,8 @@ import {ingredientToItem} from '../toShopping'
 const props = defineProps<{
 	lines: IngredientLine[]
 	factor: number
+	/** The recipe's title: the added items are labelled with it on the list. */
+	recipe?: string
 }>()
 
 // Tells a dialog around the picker (the menu's "Add to list") it can close.
@@ -128,12 +130,12 @@ function addToList() {
 	const adds = [...picked.value].sort((a, b) => a - b).map(i => {
 		// "400 g can chickpeas, drained" → Chickpeas, 400 g can, in Pantry.
 		const item = ingredientToItem(props.lines[i], props.factor, catalog.value, categories.value)
-		return prepareNewItem(item, listId.value, catalog.value, categories.value)
+		return prepareNewItem({...item, recipe: props.recipe?.trim()}, listId.value, catalog.value, categories.value)
 	})
 	const plan = planAdds(adds, items)
 	for (const item of plan.creates) sync.change(createOp(item))
-	for (const {item, quantity} of plan.topUps) {
-		const op = updateOp(item, {quantity, unit: item.unit})
+	for (const {item, quantity, recipes} of plan.topUps) {
+		const op = updateOp(item, {quantity, unit: item.unit, recipes})
 		if (op) sync.change(op)
 	}
 	lastRecipeList.value = listId.value

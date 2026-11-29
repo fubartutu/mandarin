@@ -31,6 +31,19 @@
 				v-if="item.note || hint"
 				class="note"
 			>{{ [item.note, hint].filter(Boolean).join(' · ') }}</span>
+			<!-- Which recipes it was added for ("Add to list" on a recipe or the menu). -->
+			<span
+				v-if="item.recipes.length"
+				class="recipes-line"
+			>
+				<span class="recipes">
+					<Icon
+						icon="utensils"
+						class="recipes-icon"
+					/>
+					{{ $t('household.shopping.forRecipes', {recipes: item.recipes.join(', ')}) }}
+				</span>
+			</span>
 		</button>
 
 		<ItemPhoto
@@ -126,6 +139,38 @@ const quantity = computed(() => formatQuantity(props.item.quantity, props.item.u
 .quantity {
 	color: var(--grey-500);
 	font-variant-numeric: tabular-nums;
+}
+
+// Its own line under the name, so every labelled row looks the same.
+.recipes-line {
+	flex-basis: 100%;
+	min-inline-size: 0;
+}
+
+.recipes {
+	display: inline-flex;
+	align-items: center;
+	gap: .3rem;
+	max-inline-size: 100%;
+	margin-block-start: .2rem;
+	padding: .05rem .5rem;
+	border-radius: 999px;
+	background: var(--grey-100);
+	color: var(--grey-700);
+	font-size: .8rem;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+
+	.is-done & {
+		opacity: .6;
+	}
+}
+
+.recipes-icon {
+	flex: none;
+	font-size: .7rem;
+	color: var(--primary);
 }
 
 .note {

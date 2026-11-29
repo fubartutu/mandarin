@@ -181,6 +181,7 @@ function withFields(item: ShoppingItemResponse, set: ItemFields, at: number, dat
 	if (set.category_id !== undefined) next.category_id = set.category_id
 	if (set.position !== undefined) next.position = set.position
 	if (set.shop_id !== undefined) next.shop_id = set.shop_id
+	if (set.recipes) next.recipes = set.recipes
 	if (set.done !== undefined && set.done !== item.done) {
 		next.done = set.done
 		next.done_at = set.done ? new Date(at).toISOString() : undefined
@@ -267,7 +268,8 @@ function newId(): string {
 export {newId as newUid}
 
 export type NewItem = Pick<ShoppingItemResponse, 'list_id' | 'name' | 'quantity' | 'unit' | 'category_id'> &
-	Partial<Pick<ShoppingItemResponse, 'shop_id'>> // missing or 0: any shop
+	// shop_id missing or 0: any shop. recipes: the recipes it's added for.
+	Partial<Pick<ShoppingItemResponse, 'shop_id' | 'recipes'>>
 
 export function createOp(item: NewItem, at = Date.now()): SyncOp {
 	return {
@@ -280,11 +282,12 @@ export function createOp(item: NewItem, at = Date.now()): SyncOp {
 		set: {
 			name: item.name, quantity: item.quantity, unit: item.unit, category_id: item.category_id,
 			...(item.shop_id ? {shop_id: item.shop_id} : {}),
+			...(item.recipes?.length ? {recipes: item.recipes} : {}),
 		},
 	}
 }
 
-type Editable = Pick<ShoppingItemResponse, 'name' | 'quantity' | 'unit' | 'note' | 'category_id' | 'done' | 'position' | 'shop_id'>
+type Editable = Pick<ShoppingItemResponse, 'name' | 'quantity' | 'unit' | 'note' | 'category_id' | 'done' | 'position' | 'shop_id' | 'recipes'>
 
 /**
  * An update op with just the fields that differ, plus their old values
@@ -308,6 +311,12 @@ export function updateOp(item: ShoppingItemResponse, changes: Partial<Editable>,
 	if (quantity !== item.quantity || unit !== item.unit) {
 		Object.assign(set, {quantity, unit})
 		Object.assign(before, {quantity: item.quantity, unit: item.unit})
+	}
+	// Arrays can't be compared with !==. An empty list can't be sent (the
+	// server reads it as "left out"), so recipes are only ever added.
+	if (changes.recipes?.length && changes.recipes.join('\n') !== item.recipes.join('\n')) {
+		set.recipes = changes.recipes
+		before.recipes = item.recipes
 	}
 	if (Object.keys(set).length === 0) return null
 	return {id: newId(), type: 'item.update', at, item_uid: item.uid, item_name: item.name, set, before}

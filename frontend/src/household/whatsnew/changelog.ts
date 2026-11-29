@@ -18,6 +18,12 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
 	{
+		date: '2026-11-29',
+		changes: [
+			{kind: 'new', text: 'Ingredients added to a shopping list from a recipe (on its page or from the menu) say which recipe they\'re for, like "For Lasagne". The label goes when the item is cleared off the list.'},
+		],
+	},
+	{
 		date: '2026-11-24',
 		changes: [
 			{kind: 'new', text: 'A trash for tasks and projects: deleting one moves it to the trash for 30 days, with an Undo straight after. Restore it from the trash page.'},
