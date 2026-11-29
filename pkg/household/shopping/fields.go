@@ -17,6 +17,7 @@
 package shopping
 
 import (
+	"strings"
 	"time"
 )
 
@@ -31,9 +32,10 @@ const (
 	fieldDone     = "done"
 	fieldPosition = "position"
 	fieldShop     = "shop_id"
+	fieldRecipes  = "recipes"
 )
 
-var itemFields = []string{fieldName, fieldAmount, fieldNote, fieldCategory, fieldDone, fieldPosition, fieldShop}
+var itemFields = []string{fieldName, fieldAmount, fieldNote, fieldCategory, fieldDone, fieldPosition, fieldShop, fieldRecipes}
 
 // fieldStamp records when an item field last changed (Unix milliseconds,
 // as the phone's clock had it) and which member changed it.
@@ -82,6 +84,21 @@ type amount struct {
 	Unit     string
 }
 
+// recipeNames is an item's recipe titles as one comparable value (a slice
+// can't be compared with ==). Titles are single lines, so "\n" can't clash.
+type recipeNames string
+
+func toRecipeNames(names []string) recipeNames {
+	return recipeNames(strings.Join(names, "\n"))
+}
+
+func (r recipeNames) list() []string {
+	if r == "" {
+		return []string{}
+	}
+	return strings.Split(string(r), "\n")
+}
+
 // fieldValue returns a field's value in a form that == can compare.
 func fieldValue(item *ShoppingItem, field string) any {
 	switch field {
@@ -99,6 +116,8 @@ func fieldValue(item *ShoppingItem, field string) any {
 		return item.Position
 	case fieldShop:
 		return item.ShopID
+	case fieldRecipes:
+		return toRecipeNames(item.Recipes)
 	}
 	return nil
 }
@@ -121,5 +140,7 @@ func setFieldValue(item *ShoppingItem, field string, value any) {
 		item.Position = value.(float64)
 	case fieldShop:
 		item.ShopID = value.(int64)
+	case fieldRecipes:
+		item.Recipes = value.(recipeNames).list()
 	}
 }

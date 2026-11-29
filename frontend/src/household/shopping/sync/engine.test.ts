@@ -92,7 +92,7 @@ describe('sync engine', () => {
 			if (sent.length === 1) await new Promise<void>(resolve => { release = resolve })
 			for (const op of body.ops) {
 				const current = onServer.get(op.item_uid) ?? normalizeItem({id: 1, uid: op.item_uid, list_id: 1})
-				onServer.set(op.item_uid, {...current, ...op.set})
+				onServer.set(op.item_uid, normalizeItem({...current, ...op.set}))
 			}
 			return answer({items: body.ops.map(op => onServer.get(op.item_uid)!)})
 		}

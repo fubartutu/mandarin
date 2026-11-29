@@ -5,6 +5,7 @@
 import {done, finished} from '../../sync/idb'
 import type {Stored as StoredOf, SyncStorage as SyncStorageOf} from '../../sync/engine'
 import {applyResult, emptyData, type ShoppingData, type SyncOp, type SyncResult} from './model'
+import type {ShoppingItemResponse} from '../queries'
 
 export type Stored = StoredOf<ShoppingData, SyncOp>
 
@@ -86,9 +87,12 @@ export class IndexedDbStorage implements SyncStorage {
 			done(tx.objectStore('outbox').getAll()),
 			done(tx.objectStore('meta').get('cursor')),
 		])
+		// Items saved before an item had recipes (Nov 2026) have none; the
+		// server only resends an item when it changes.
+		const stored = (items as ShoppingItemResponse[]).map(i => ({...i, recipes: i.recipes ?? []}))
 		// Rebuilding through applyResult also re-links items to the catalogue.
 		const data = applyResult(emptyData(), {
-			cursor: 0, full: true, lists, categories, catalog, items, conflicts,
+			cursor: 0, full: true, lists, categories, catalog, items: stored, conflicts,
 			deletedListIds: [], deletedCategoryIds: [], deletedCatalogIds: [], deletedItemUids: [], rejected: [],
 		})
 		return {data, outbox, cursor: typeof cursor === 'number' ? cursor : 0}

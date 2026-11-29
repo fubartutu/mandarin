@@ -45,6 +45,10 @@ type ShoppingItem struct { //nolint:revive // stutters, but the type name is the
 	DoneAt   *time.Time `xorm:"datetime null" json:"done_at" readOnly:"true" doc:"When the item was ticked off; null while not done. Set by the server."`
 	Position float64    `xorm:"double not null default 0" json:"position" doc:"Order within its category; lower comes first."`
 	ShopID   int64      `xorm:"bigint not null default 0 index" json:"shop_id" minimum:"0" doc:"The only shop to buy this at, e.g. a brand only Supabarn has: it's hidden on the other shops' tabs. 0 means any shop."`
+	// Recipes are the titles of the recipes this item was added for, so the
+	// list can say "for Lasagne". Only on this item; the catalogue doesn't
+	// learn them.
+	Recipes []string `xorm:"text null json" json:"recipes" maxItems:"20" doc:"Titles of the recipes this item was added for (\"Add to list\" on a recipe or menu entry). Leave out to keep them."`
 
 	CatalogItemID     int64   `xorm:"bigint not null default 0 index" json:"catalog_item_id" readOnly:"true" doc:"The catalogue entry this item was matched to by name. Set by the server."`
 	NotStockedShopIDs []int64 `xorm:"-" json:"not_stocked_shop_ids" readOnly:"true" doc:"Shops that don't stock this item (from its catalogue entry); hide it on those shops' tabs."`
@@ -220,6 +224,9 @@ func fillItemDetails(s *xorm.Session, items ...*ShoppingItem) error {
 	}
 	for _, item := range items {
 		item.NotStockedShopIDs = []int64{}
+		if item.Recipes == nil {
+			item.Recipes = []string{} // [] rather than null in the JSON
+		}
 		if d, ok := details[item.CatalogItemID]; ok {
 			item.HasPhoto = d.hasPhoto
 			item.NotStockedShopIDs = d.notStocked
@@ -299,6 +306,9 @@ func (i *ShoppingItem) Update(s *xorm.Session, a web.Auth) error {
 		return err
 	}
 	i.UID = stored.UID // read-only, so not in the body
+	if i.Recipes == nil {
+		i.Recipes = stored.Recipes // left out: kept, so older clients don't wipe them
+	}
 	now := time.Now()
 	i.setDoneAt(stored.Done, stored.DoneAt, now)
 	// The fields that differ count as changed now, by this member.
@@ -316,7 +326,7 @@ func (i *ShoppingItem) save(s *xorm.Session) error {
 		return err
 	}
 	_, err := s.ID(i.ID).
-		Cols("name", "quantity", "unit", "note", "category_id", "done", "done_at", "position", "shop_id", "catalog_item_id", "field_times").
+		Cols("name", "quantity", "unit", "note", "category_id", "done", "done_at", "position", "shop_id", "recipes", "catalog_item_id", "field_times").
 		Update(i)
 	if err != nil {
 		return err

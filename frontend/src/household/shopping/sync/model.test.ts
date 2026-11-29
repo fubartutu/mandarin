@@ -144,6 +144,19 @@ describe('updateOp', () => {
 
 	it('is null when nothing changed', () => {
 		expect(updateOp(milk, {...milk})).toBeNull()
+		expect(updateOp(milk, {...milk, recipes: []})).toBeNull() // recipes are never cleared
+	})
+
+	it('sends new recipes with the old ones as before', () => {
+		const op = updateOp(milk, {recipes: ['Custard']})
+		expect(op?.set).toEqual({recipes: ['Custard']})
+		expect(op?.before).toEqual({recipes: []})
+	})
+
+	it('a create carries its recipes, and applying it shows them', () => {
+		const op = createOp({list_id: 1, name: 'Eggs', quantity: 6, unit: '', category_id: 0, recipes: ['Custard']})
+		expect(op.set?.recipes).toEqual(['Custard'])
+		expect(applyOp(withMilk(), op).items.get(op.item_uid)?.recipes).toEqual(['Custard'])
 	})
 })
 

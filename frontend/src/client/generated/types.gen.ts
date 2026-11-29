@@ -3529,6 +3529,10 @@ export type ShoppingItem = {
      */
     quantity?: number;
     /**
+     * Titles of the recipes this item was added for ("Add to list" on a recipe or menu entry). Leave out to keep them.
+     */
+    recipes?: Array<string> | null;
+    /**
      * The only shop to buy this at, e.g. a brand only Supabarn has: it's hidden on the other shops' tabs. 0 means any shop.
      */
     shop_id?: number;
@@ -3565,6 +3569,10 @@ export type ShoppingItemFields = {
      * 0 or more; sent together with unit.
      */
     quantity?: number;
+    /**
+     * Titles of the recipes the item is for (all of them, replacing the old ones); up to 20, each 1–250 characters. An empty list can't be sent: leave it out.
+     */
+    recipes?: Array<string> | null;
     /**
      * The only shop to buy it at; 0 for any shop. A shop that isn't on the item's list becomes 0.
      */
@@ -3640,6 +3648,10 @@ export type ShoppingItemReadBody = {
      * How many or how much, read together with unit. 0 means no quantity.
      */
     quantity?: number;
+    /**
+     * Titles of the recipes this item was added for ("Add to list" on a recipe or menu entry). Leave out to keep them.
+     */
+    recipes?: Array<string> | null;
     /**
      * The only shop to buy this at, e.g. a brand only Supabarn has: it's hidden on the other shops' tabs. 0 means any shop.
      */
@@ -7557,6 +7569,10 @@ export type ShoppingItemWritable = {
      */
     quantity?: number;
     /**
+     * Titles of the recipes this item was added for ("Add to list" on a recipe or menu entry). Leave out to keep them.
+     */
+    recipes?: Array<string> | null;
+    /**
      * The only shop to buy this at, e.g. a brand only Supabarn has: it's hidden on the other shops' tabs. 0 means any shop.
      */
     shop_id?: number;
@@ -7591,6 +7607,10 @@ export type ShoppingItemReadBodyWritable = {
      * How many or how much, read together with unit. 0 means no quantity.
      */
     quantity?: number;
+    /**
+     * Titles of the recipes this item was added for ("Add to list" on a recipe or menu entry). Leave out to keep them.
+     */
+    recipes?: Array<string> | null;
     /**
      * The only shop to buy this at, e.g. a brand only Supabarn has: it's hidden on the other shops' tabs. 0 means any shop.
      */

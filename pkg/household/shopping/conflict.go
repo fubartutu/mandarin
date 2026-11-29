@@ -18,6 +18,7 @@ package shopping
 
 import (
 	"strconv"
+	"strings"
 	"time"
 
 	"code.vikunja.io/api/pkg/user"
@@ -100,6 +101,8 @@ func conflictValue(value any) string {
 		return strconv.FormatBool(v)
 	case float64:
 		return strconv.FormatFloat(v, 'f', -1, 64)
+	case recipeNames:
+		return strings.Join(v.list(), ", ")
 	}
 	return ""
 }

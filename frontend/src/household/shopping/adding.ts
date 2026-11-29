@@ -12,6 +12,7 @@ export interface ItemInput {
 	unit: string
 	category_id?: number // 0 or missing: the catalogue's category
 	shop_id?: number // 0 or missing: any shop
+	recipe?: string // the recipe it's added for, shown as a label on the list
 }
 
 /** A new item for listId, with blanks filled from the catalogue. */
@@ -34,7 +35,17 @@ export function prepareNewItem(
 		list_id: listId,
 		category_id: categoryId,
 		shop_id: input.shop_id ?? 0,
+		...(input.recipe ? {recipes: [input.recipe]} : {}),
 	}
+}
+
+/** recipes with the ones in more added (ignoring case), in order. */
+export function withRecipes(recipes: string[], more: string[] = []): string[] {
+	const out = [...recipes]
+	for (const title of more) {
+		if (!out.some(r => same(r, title))) out.push(title)
+	}
+	return out
 }
 
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
@@ -54,8 +65,11 @@ export function findDuplicate(
 
 export interface AddPlan {
 	creates: NewItem[]
-	/** Unticked items to top up: 500 g flour on the list + 250 g from a recipe. */
-	topUps: {item: ShoppingItemResponse, quantity: number}[]
+	/**
+	 * Unticked items to top up: 500 g flour on the list + 250 g from a recipe.
+	 * recipes is the item's recipes plus the ones this adds it for.
+	 */
+	topUps: {item: ShoppingItemResponse, quantity: number, recipes: string[]}[]
 	/** Names already on the list that weren't changed, e.g. "salt" with no amount. */
 	skipped: string[]
 }
@@ -81,10 +95,19 @@ export function planAdds(newItems: NewItem[], items: ShoppingItemResponse[]): Ad
 		const pending = plan.creates.find(c => sameName(c) && same(c.unit, add.unit))
 		const topUp = plan.topUps.find(t => sameName(t.item) && same(t.item.unit, add.unit))
 		const existing = open.find(i => same(i.unit, add.unit) && i.quantity > 0)
-		if (pending) pending.quantity += add.quantity
-		else if (topUp) topUp.quantity += add.quantity
-		else if (existing) plan.topUps.push({item: existing, quantity: existing.quantity + add.quantity})
-		else plan.creates.push({...add})
+		if (pending) {
+			pending.quantity += add.quantity
+			if (add.recipes) pending.recipes = withRecipes(pending.recipes ?? [], add.recipes)
+		} else if (topUp) {
+			topUp.quantity += add.quantity
+			topUp.recipes = withRecipes(topUp.recipes, add.recipes)
+		} else if (existing) {
+			plan.topUps.push({
+				item: existing,
+				quantity: existing.quantity + add.quantity,
+				recipes: withRecipes(existing.recipes, add.recipes),
+			})
+		} else plan.creates.push({...add})
 	}
 	return plan
 }

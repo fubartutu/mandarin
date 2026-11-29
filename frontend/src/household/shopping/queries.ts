@@ -42,7 +42,7 @@ export type ShoppingCategoryResponse = Required<Pick<ShoppingCategory, 'id' | 't
 export type ShoppingItemResponse = Required<Pick<ShoppingItem,
 	'id' | 'uid' | 'list_id' | 'name' | 'quantity' | 'unit' | 'note' | 'category_id' | 'done' | 'position' |
 	'shop_id' | 'catalog_item_id' | 'has_photo'>> &
-	Pick<ShoppingItem, 'done_at' | 'created_by'> & {not_stocked_shop_ids: number[]}
+	Pick<ShoppingItem, 'done_at' | 'created_by'> & {not_stocked_shop_ids: number[], recipes: string[]}
 export type CatalogEntry = Required<Pick<ShoppingCatalogItem,
 	'id' | 'name' | 'category_id' | 'quantity' | 'unit' | 'times_added' | 'has_photo' | 'photo_id'>> &
 	Pick<ShoppingCatalogItem, 'last_added'> & {not_stocked_shop_ids: number[], usual: boolean}
@@ -102,6 +102,7 @@ export function normalizeItem(item: ShoppingItem): ShoppingItemResponse {
 		catalog_item_id: item.catalog_item_id ?? 0,
 		has_photo: item.has_photo ?? false,
 		not_stocked_shop_ids: item.not_stocked_shop_ids ?? [],
+		recipes: item.recipes ?? [],
 		done_at: item.done_at,
 		created_by: item.created_by,
 	}

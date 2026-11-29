@@ -27,7 +27,7 @@ describe('planAdds', () => {
 
 	it('tops up an item with the same name and unit', () => {
 		const plan = planAdds([add('butter', 100, 'g')], items)
-		expect(plan.topUps).toEqual([{item: items[0], quantity: 350}])
+		expect(plan.topUps).toEqual([{item: items[0], quantity: 350, recipes: []}])
 		expect(plan.creates).toEqual([])
 	})
 
@@ -40,7 +40,28 @@ describe('planAdds', () => {
 	it('combines repeats within the recipe', () => {
 		const plan = planAdds([add('Milk', 100, 'mL'), add('milk', 200, 'mL'), add('butter', 50, 'g'), add('Butter', 50, 'g')], items)
 		expect(plan.creates).toEqual([add('Milk', 300, 'mL')])
-		expect(plan.topUps).toEqual([{item: items[0], quantity: 350}])
+		expect(plan.topUps).toEqual([{item: items[0], quantity: 350, recipes: []}])
+	})
+})
+
+describe('recipe labels', () => {
+	const items = [normalizeItem({id: 1, uid: 'a', list_id: 1, name: 'Butter', quantity: 250, unit: 'g', recipes: ['Scones']})]
+	const fromRecipe = (name: string, quantity: number, unit: string, recipe: string) =>
+		prepareNewItem({name, quantity, unit, recipe}, 1, catalog, categories)
+
+	it('labels a new item with its recipe', () => {
+		expect(fromRecipe('Plain flour', 250, 'g', 'Lasagne').recipes).toEqual(['Lasagne'])
+		expect(prepareNewItem({name: 'Milk', quantity: 1, unit: 'L'}, 1, catalog, categories)).not.toHaveProperty('recipes')
+	})
+
+	it('adds the recipe to an item it tops up, once', () => {
+		const plan = planAdds([fromRecipe('butter', 50, 'g', 'Shortbread'), fromRecipe('Butter', 20, 'g', 'scones')], items)
+		expect(plan.topUps).toEqual([{item: items[0], quantity: 320, recipes: ['Scones', 'Shortbread']}])
+	})
+
+	it('names every recipe on a combined new item', () => {
+		const plan = planAdds([fromRecipe('Milk', 100, 'mL', 'Pancakes'), fromRecipe('milk', 200, 'mL', 'Custard')], items)
+		expect(plan.creates.map(c => c.recipes)).toEqual([['Pancakes', 'Custard']])
 	})
 })
 

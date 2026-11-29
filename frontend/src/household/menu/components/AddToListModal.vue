@@ -35,6 +35,7 @@
 				v-else
 				:lines="recipe.data.value.ingredients"
 				:factor="factor"
+				:recipe="recipe.data.value.title"
 				@added="$emit('close')"
 			/>
 
